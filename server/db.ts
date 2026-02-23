@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, processedFiles, InsertProcessedFile, processingTasks, InsertProcessingTask } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +89,63 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+export async function createProcessedFile(file: InsertProcessedFile) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(processedFiles).values(file);
+  return result;
+}
+
+export async function getProcessedFilesByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return db.select().from(processedFiles).where(eq(processedFiles.userId, userId)).orderBy((t) => t.createdAt);
+}
+
+export async function getProcessedFileById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.select().from(processedFiles).where(eq(processedFiles.id, id)).limit(1);
+  return result[0];
+}
+
+export async function updateProcessedFile(id: number, updates: Partial<InsertProcessedFile>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return db.update(processedFiles).set(updates).where(eq(processedFiles.id, id));
+}
+
+export async function deleteProcessedFile(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return db.delete(processedFiles).where(eq(processedFiles.id, id));
+}
+
+export async function createProcessingTask(task: InsertProcessingTask) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return db.insert(processingTasks).values(task);
+}
+
+export async function getProcessingTaskByFileId(fileId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.select().from(processingTasks).where(eq(processingTasks.fileId, fileId)).limit(1);
+  return result[0];
+}
+
+export async function updateProcessingTask(id: number, updates: Partial<InsertProcessingTask>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return db.update(processingTasks).set(updates).where(eq(processingTasks.id, id));
+}
+
+export { processedFiles, processingTasks };
